@@ -3,14 +3,19 @@
   pointer-events: none;
 }
 
-.cloud__defs {
+.cloud__image {
   position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
+  max-width: none;
+  opacity: 0;
+  transition: opacity 800ms ease;
+  user-select: none;
 }
 
-.cloud__layer {
-  position: absolute;
-  border-radius: 50%;
+.cloud__image--flip {
+  scale: -1 1;
+}
+
+/* Fade in once loaded, instead of popping in. */
+.cloud__image--ready {
+  opacity: 1;
 }

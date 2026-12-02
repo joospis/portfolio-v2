@@ -8,15 +8,25 @@ import './DriftingClouds.css';
  * Each cloud gets a random size, shape seed, height and speed. Size stands
  * in for distance: small clouds are fainter, slower and sit behind big ones.
  * When a cloud leaves the screen it is replaced by a fresh random one, so the
- * sky never repeats. Only `transform` is animated, so the expensive cloud
- * filters are drawn once per cloud rather than every frame.
+ * sky rarely repeats. Shapes come from a small pool of seeds, each rendered
+ * once and cached (see Cloud), then varied by size and mirroring, so
+ * spawning a cloud costs nothing after the first few.
+ *
+ * Scrolling has parallax: clouds lag behind the page, near ones a little
+ * (75% of the page's rate) and far ones a lot (20%). Where supported it is a
+ * CSS scroll-driven animation, which runs in step with scrolling off the main
+ * thread; elsewhere a scroll listener feeds a CSS variable.
  */
+
+/** Shape seeds to draw from: each is rendered once, then reused. */
+const SEEDS = [3, 7, 12, 23, 31, 42, 58, 77];
 
 type Drifter = {
   id: number;
   seed: number;
+  flip: boolean;
   width: number;
-  /** Vertical position, % of the container height. */
+  /** Vertical position, in vh from the top of the container. */
   top: number;
   /** 0 = far away, 1 = close. */
   depth: number;
@@ -54,7 +64,8 @@ export default function DriftingClouds(props: DriftingCloudsProps) {
     const duration = travel / speed;
     return {
       id: nextId++,
-      seed: Math.floor(Math.random() * 10000),
+      seed: SEEDS[Math.floor(Math.random() * SEEDS.length)],
+      flip: Math.random() < 0.5,
       width,
       top: -10 + Math.random() * 70,
       depth,
@@ -68,9 +79,36 @@ export default function DriftingClouds(props: DriftingCloudsProps) {
   };
 
   onSettled(() => {
+    // Parallax. Scroll-driven version: CSS only needs the scroll length.
+    // Fallback: publish the scroll position every frame.
+    const scrollDriven = CSS.supports('animation-timeline: scroll()');
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const root = document.documentElement;
+      if (scrollDriven) {
+        container.style.setProperty('--scroll-max', `${root.scrollHeight - root.clientHeight}px`);
+      } else {
+        container.style.setProperty('--scroll-y', `${window.scrollY}px`);
+      }
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    const resize = new ResizeObserver(schedule);
+    resize.observe(document.body);
+    if (!scrollDriven) window.addEventListener('scroll', schedule, { passive: true });
+
     const count = props.count ?? Math.max(8, Math.ceil(container.clientWidth / 220));
     // Start the first batch already spread across the sky.
     setClouds(Array.from({ length: count }, () => spawn(true)));
+
+    return () => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      window.removeEventListener('scroll', schedule);
+    };
   });
 
   return (
@@ -80,16 +118,22 @@ export default function DriftingClouds(props: DriftingCloudsProps) {
           <div
             class="drifting-clouds__cloud"
             style={{
-              top: `${cloud.top}%`,
+              top: `${cloud.top}vh`,
+              // Every cloud is pushed down by part of the scroll distance:
+              // 25% for the nearest (they move at 75% of the page's rate,
+              // so they separate from the title) up to 80% for the farthest.
+              '--lag': 0.25 + 0.55 * (1 - cloud.depth),
               opacity: 0.55 + Math.max(0.45 * -cloud.depth, 0.25),
               'z-index': Math.round(cloud.depth * 100),
               '--cloud-width': `${cloud.width}px`,
-              'animation-duration': `${cloud.duration}s`,
-              'animation-delay': `${cloud.delay}s`,
+              '--drift-duration': `${cloud.duration}s`,
+              '--drift-delay': `${cloud.delay}s`,
             }}
-            onAnimationEnd={() => replace(cloud.id)}
+            onAnimationEnd={(e) => {
+              if (e.animationName === 'cloud-drift') replace(cloud.id);
+            }}
           >
-            <Cloud width={cloud.width} seed={cloud.seed} />
+            <Cloud width={cloud.width} seed={cloud.seed} flip={cloud.flip} />
           </div>
         )}
       </For>

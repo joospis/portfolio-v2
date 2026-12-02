@@ -3,6 +3,8 @@
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+  /* Own stacking context, so per-cloud z-indexes stay inside it. */
+  z-index: 0;
   /* Lets the keyframes use 100cqw (this box's width). */
   container-type: size;
 }
@@ -10,10 +12,15 @@
 .drifting-clouds__cloud {
   position: absolute;
   left: 0;
-  will-change: transform;
+  will-change: transform, translate;
   animation-name: cloud-drift;
+  animation-duration: var(--drift-duration);
+  animation-delay: var(--drift-delay);
   animation-timing-function: linear;
   animation-fill-mode: both;
+  /* Fallback parallax, fed by a scroll listener. The separate translate
+     property composes with the drift animation's transform. */
+  translate: 0 calc(var(--scroll-y, 0px) * var(--lag, 0));
 }
 
 /* From fully off the left edge to fully off the right edge. The 40% margin
@@ -27,8 +34,32 @@
   }
 }
 
+/* Parallax tied to page scroll, run by the browser in step with scrolling.
+   Over the full scroll length each cloud is pushed down by --lag of it. */
+@supports (animation-timeline: scroll()) {
+  .drifting-clouds__cloud {
+    animation-name: cloud-drift, cloud-parallax;
+    animation-duration: var(--drift-duration), auto;
+    animation-delay: var(--drift-delay), 0s;
+    animation-timing-function: linear, linear;
+    animation-fill-mode: both, both;
+    animation-timeline: auto, scroll(root block);
+  }
+}
+
+@keyframes cloud-parallax {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 calc(var(--scroll-max, 0px) * var(--lag, 0));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .drifting-clouds__cloud {
     animation-play-state: paused;
+    animation-name: cloud-drift;
+    translate: none;
   }
 }
