@@ -9,7 +9,14 @@ body {
 .sky {
   position: relative;
   min-height: 100vh;
-  overflow: hidden;
-  background: linear-gradient(0deg, rgba(135,206,235,1) 19%, rgba(0,191,255,1) 65%);
+  /* Deep blue at the top, paling toward the horizon over the first two
+     screens, then flat. */
+  background: linear-gradient(180deg, rgba(0,191,255,1) 0, rgba(0,191,255,1) 35vh, rgb(255, 255, 255) 190vh);
 }
 
+/* Clouds span the whole page: far ones lag behind as you scroll, so they
+   need room to drift down past the first screen. */
+.sky__clouds {
+  position: absolute;
+  inset: 0;
+}
