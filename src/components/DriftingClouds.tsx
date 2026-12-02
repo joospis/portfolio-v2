@@ -115,6 +115,10 @@ export default function DriftingClouds(props: DriftingCloudsProps) {
     <div class="drifting-clouds" ref={container} aria-hidden="true">
       <For each={clouds()}>
         {(cloud) => (
+          // Two layers, one animation each: the outer one carries the
+          // scroll parallax, the inner one the timed drift. Kept apart, the
+          // motion is smoother. (Firefox still flickers slightly on scroll,
+          // a little more than with one layer: see issue #1.)
           <div
             class="drifting-clouds__cloud"
             style={{
@@ -125,15 +129,21 @@ export default function DriftingClouds(props: DriftingCloudsProps) {
               '--lag': 0.25 + 0.55 * (1 - cloud.depth),
               opacity: 0.55 + Math.max(0.45 * -cloud.depth, 0.25),
               'z-index': Math.round(cloud.depth * 100),
-              '--cloud-width': `${cloud.width}px`,
-              '--drift-duration': `${cloud.duration}s`,
-              '--drift-delay': `${cloud.delay}s`,
-            }}
-            onAnimationEnd={(e) => {
-              if (e.animationName === 'cloud-drift') replace(cloud.id);
             }}
           >
-            <Cloud width={cloud.width} seed={cloud.seed} flip={cloud.flip} />
+            <div
+              class="drifting-clouds__drift"
+              style={{
+                '--cloud-width': `${cloud.width}px`,
+                '--drift-duration': `${cloud.duration}s`,
+                '--drift-delay': `${cloud.delay}s`,
+              }}
+              onAnimationEnd={(e) => {
+                if (e.animationName === 'cloud-drift') replace(cloud.id);
+              }}
+            >
+              <Cloud width={cloud.width} seed={cloud.seed} flip={cloud.flip} />
+            </div>
           </div>
         )}
       </For>

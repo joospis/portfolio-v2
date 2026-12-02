@@ -9,18 +9,19 @@
   container-type: size;
 }
 
+/* Outer layer: placement and scroll parallax. */
 .drifting-clouds__cloud {
   position: absolute;
   left: 0;
-  will-change: transform, translate;
-  animation-name: cloud-drift;
-  animation-duration: var(--drift-duration);
-  animation-delay: var(--drift-delay);
-  animation-timing-function: linear;
-  animation-fill-mode: both;
-  /* Fallback parallax, fed by a scroll listener. The separate translate
-     property composes with the drift animation's transform. */
+  will-change: translate;
+  /* Fallback parallax, fed by a scroll listener. */
   translate: 0 calc(var(--scroll-y, 0px) * var(--lag, 0));
+}
+
+/* Inner layer: the timed drift across the screen. */
+.drifting-clouds__drift {
+  will-change: transform;
+  animation: cloud-drift var(--drift-duration) linear var(--drift-delay) both;
 }
 
 /* From fully off the left edge to fully off the right edge. The 40% margin
@@ -38,12 +39,8 @@
    Over the full scroll length each cloud is pushed down by --lag of it. */
 @supports (animation-timeline: scroll()) {
   .drifting-clouds__cloud {
-    animation-name: cloud-drift, cloud-parallax;
-    animation-duration: var(--drift-duration), auto;
-    animation-delay: var(--drift-delay), 0s;
-    animation-timing-function: linear, linear;
-    animation-fill-mode: both, both;
-    animation-timeline: auto, scroll(root block);
+    animation: cloud-parallax linear both;
+    animation-timeline: scroll(root block);
   }
 }
 
@@ -58,8 +55,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .drifting-clouds__cloud {
-    animation-play-state: paused;
-    animation-name: cloud-drift;
+    animation: none;
     translate: none;
+  }
+
+  .drifting-clouds__drift {
+    animation-play-state: paused;
   }
 }
