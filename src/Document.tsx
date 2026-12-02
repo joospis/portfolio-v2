@@ -12,6 +12,8 @@ export default function Document(props: ParentProps) {
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {/* The sky blue at the top of the page (see .sky in App.css). */}
+        <meta name="theme-color" content="#00bfff" />
         <link rel="icon" href="/favicon.ico" />
         <title>Solid App</title>
         <HydrationScript />

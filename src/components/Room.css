@@ -1,0 +1,73 @@
+/* How much of the fade is left: 1 while the room is still below the screen,
+   0 once its top reaches the top of the screen. Registered so it can be
+   animated. */
+@property --fade {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+.room {
+  position: relative;
+  /* Above the drifting clouds, which span the whole page. */
+  z-index: 1;
+  /* The fade, then a full screen of wallpaper. */
+  min-height: 145vh;
+  /* A pale version of the wallpaper's blue (lighter than its overall tone,
+     #a6badb), so the fade only tints toward it and the pattern brings in
+     the rest of the blue; a full-strength tone read as a shadow. */
+  --wallpaper-tone: #c4d3ec;
+  /* White into that tone over the first 35vh, eased in and out (smoothstep)
+     so neither end shows as an edge. Opaque, so no cloud shows through.
+     The stops shrink with --fade. */
+  background: linear-gradient(
+    180deg,
+    #fff 0,
+    color-mix(in oklab, var(--wallpaper-tone) 10.4%, #fff) calc(var(--fade) * 7vh),
+    color-mix(in oklab, var(--wallpaper-tone) 35.2%, #fff) calc(var(--fade) * 14vh),
+    color-mix(in oklab, var(--wallpaper-tone) 64.8%, #fff) calc(var(--fade) * 21vh),
+    color-mix(in oklab, var(--wallpaper-tone) 89.6%, #fff) calc(var(--fade) * 28vh),
+    var(--wallpaper-tone) calc(var(--fade) * 35vh)
+  );
+}
+
+/* The wallpaper pattern, fading in over the tone. */
+.room::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--wallpaper);
+  background-repeat: repeat;
+  background-size: 400px;
+  /* Same easing, a little longer, so the pattern settles just after the
+     tone does. */
+  mask-image: linear-gradient(
+    180deg,
+    rgb(0 0 0 / 0) 0,
+    rgb(0 0 0 / 0.104) calc(var(--fade) * 9vh),
+    rgb(0 0 0 / 0.352) calc(var(--fade) * 18vh),
+    rgb(0 0 0 / 0.648) calc(var(--fade) * 27vh),
+    rgb(0 0 0 / 0.896) calc(var(--fade) * 36vh),
+    rgb(0 0 0 / 1) calc(var(--fade) * 45vh)
+  );
+}
+
+/* Shrink the fade as the room scrolls in: from its top entering at the
+   bottom of the screen to its top reaching the top. Elsewhere a scroll
+   listener sets --fade (see Room.tsx). */
+@supports (animation-timeline: view()) {
+  .room {
+    animation: room-fade linear both;
+    animation-timeline: view();
+    animation-range: entry 0% contain 0%;
+  }
+}
+
+@keyframes room-fade {
+  from {
+    --fade: 1;
+  }
+  to {
+    --fade: 0;
+  }
+}
