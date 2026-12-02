@@ -2,7 +2,7 @@ import './Title.css';
 
 /**
  * The opening: "Portfolio" in the sky, then a fade to white above the
- * clouds, then a screen of pure white holding the subtitle. The fade and the
+ * clouds, then a stretch of pure white holding the subtitle. The fade and the
  * white are opaque layers over the clouds, so no cloud shading shows through
  * them.
  */
